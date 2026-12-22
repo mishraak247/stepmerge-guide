@@ -1,0 +1,33 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>StepMerge Guide — clicks to clean how-to steps</title>
+<style>body{font:16px/1.5 system-ui;max-width:760px;margin:2rem auto;padding:0 1rem}
+pre{background:#111827;color:#f9fafb;padding:1rem;border-radius:12px;white-space:pre-wrap}
+button{padding:.6rem 1rem;border-radius:8px} .stamp{font-weight:700}</style>
+<h1>StepMerge Guide</h1>
+<p><strong>Record a workflow once. Get a clean step-by-step guide</strong> — typing bursts merge into
+one step, dropdown choices are never lost, passwords are masked, iframe clicks are labelled.
+Local only, no account, no uploads. English / हिन्दी / मराठी.</p>
+<p>Try the coalescing core right here: this simulates the exact failure reported in a real
+recorder test — fast typing exploding into dozens of partial steps.</p>
+<button id="run">Simulate a messy recording</button>
+<select id="lang" aria-label="Language"><option value="en">English</option><option value="hi">हिन्दी</option><option value="mr">मराठी</option></select>
+<pre id="out" aria-live="polite">Press the button.</pre>
+<script type="module">
+import { coalesce, toMarkdown, stats } from "./src/core.mjs";
+const out = document.getElementById("out");
+document.getElementById("run").onclick = () => {
+  const ev = [{ type: "navigate", url: "https://example.com/signup", at: 0 }];
+  const type = (id, label, text, t0) => { let v = "";
+    for (const ch of text) { v += ch; ev.push({ type: "input", target: { id, label }, value: v, at: t0 + v.length * 40 }); } };
+  ev.push({ type: "click", target: { id: "name", label: "Name" }, at: 100 });
+  type("name", "Name", "Harsh Mishra", 200);
+  type("email", "Email", "harsh@example.com", 900);
+  ev.push({ type: "select", target: { id: "city", label: "City" }, value: "Mumbai", at: 2000 });
+  ev.push({ type: "click", target: { id: "pay", label: "Pay" }, frame: "checkout", at: 2400 });
+  ev.push({ type: "click", target: { id: "pay", label: "Pay" }, frame: "checkout", at: 2600 });
+  const steps = coalesce(ev), s = stats(ev, steps);
+  out.textContent = toMarkdown(steps, { lang: document.getElementById("lang").value }) +
+    `\n${s.rawEvents} raw events → ${s.steps} clean steps (${s.noiseRemoved} noise removed)`;
+};
+</script></html>
